@@ -60,30 +60,57 @@ const CSS = `
 
 @keyframes hfhy-guqu-pop{ 0%{transform:scale(.2)} 60%{transform:scale(1.35)} 100%{transform:scale(1)} }
 @keyframes hfhy-guqu-pulse{ 50%{ opacity:.55; } }
-/* ---- 全部命中：屏幕正中的绿色扇形 + 四花色 ---- */
+/* ---- 全部命中：屏幕正中的折扇（120° 展开）+ 四花色 ---- */
 .hfhy-guqu-fx{
     position:absolute; left:50%; top:var(--hfhy-guqu-fx-y,50%); width:0; height:0;
+    --fxr:270px;
     pointer-events:none; z-index:50;
     animation:hfhy-guqu-fxlife ${FX_SHOW_MS}ms linear forwards;
 }
 .hfhy-guqu-fx > div{ position:absolute; pointer-events:none; }
-.hfhy-guqu-fan{
-    left:-150px; top:-150px; width:300px !important; height:300px !important;
-    /* 120° 扇形（210°→330°），半透明深绿底 */
-    background:conic-gradient(from 180deg at 50% 100%, transparent 0deg, rgba(10,80,42,.4) 30deg, rgba(16,110,58,.72) 90deg, rgba(10,80,42,.4) 150deg, transparent 180deg);
-    border-radius:50%;
-    -webkit-mask:radial-gradient(circle at 50% 100%, transparent 0 26%, #000 38% 96%, transparent 100%);
-    mask:radial-gradient(circle at 50% 100%, transparent 0 26%, #000 38% 96%, transparent 100%);
+/* 扇叶：每片 10°，从收拢位（左缘）依次旋开；轴心 = 屏幕正中 */
+.hfhy-guqu-fseg{
+    left:calc(-1*var(--fxr)); top:calc(-2*var(--fxr));
+    width:calc(2*var(--fxr)); height:calc(2*var(--fxr));
+    -webkit-mask:radial-gradient(circle at 50% 100%, transparent 0 86px, #000 102px calc(var(--fxr) - 10px), transparent calc(var(--fxr) + 2px));
+    mask:radial-gradient(circle at 50% 100%, transparent 0 86px, #000 102px calc(var(--fxr) - 10px), transparent calc(var(--fxr) + 2px));
     transform-origin:50% 100%;
     opacity:0;
-    animation:hfhy-guqu-fan 1.4s cubic-bezier(.25,.9,.3,1) .15s forwards, hfhy-guqu-fanfade .9s ease-in 3.1s forwards;
+    animation:hfhy-guqu-fopen .58s cubic-bezier(.3,1.05,.4,1) var(--d,0s) forwards;
 }
-.hfhy-guqu-fan::after{
-    content:""; position:absolute; inset:0; border-radius:50%;
-    background:conic-gradient(from 180deg at 50% 100%, transparent 0deg, rgba(212,255,224,.5) 60deg, rgba(212,255,224,.9) 90deg, rgba(212,255,224,.5) 120deg, transparent 180deg);
-    -webkit-mask:radial-gradient(circle at 50% 100%, transparent 0 30%, #000 36% 40%, transparent 46%);
-    mask:radial-gradient(circle at 50% 100%, transparent 0 30%, #000 36% 40%, transparent 46%);
+@keyframes hfhy-guqu-fopen{
+    0%{ transform:rotate(var(--rot0,0deg)); opacity:0; }
+    18%{ opacity:1; }
+    100%{ transform:rotate(0deg); opacity:1; }
 }
+/* 两根大骨：右骨从收拢位把整扇“撑开”到 +60° */
+.hfhy-guqu-frib{
+    left:-3px; top:calc(-1*var(--fxr) - 12px); width:6px; height:calc(var(--fxr) + 12px);
+    border-radius:3px 3px 0 0;
+    background:linear-gradient(90deg, #1d5c38, #57c98a 45%, #2e7d4f);
+    box-shadow:0 0 6px rgba(80,220,140,.45);
+    transform-origin:50% 100%; opacity:0;
+}
+.hfhy-guqu-frib.l{ animation:hfhy-guqu-fribL .55s ease-out .05s forwards; }
+.hfhy-guqu-frib.r{ animation:hfhy-guqu-fribR 1.3s cubic-bezier(.3,.85,.35,1) .05s forwards; }
+@keyframes hfhy-guqu-fribL{ from{ transform:rotate(-72deg); opacity:0; } 25%{ opacity:1; } to{ transform:rotate(-60deg); opacity:1; } }
+@keyframes hfhy-guqu-fribR{ from{ transform:rotate(-72deg); opacity:0; } 12%{ opacity:1; } to{ transform:rotate(60deg); opacity:1; } }
+/* 外缘亮线（120° 弧）与扇钉 */
+.hfhy-guqu-frim{
+    left:calc(-1*var(--fxr)); top:calc(-2*var(--fxr));
+    width:calc(2*var(--fxr)); height:calc(2*var(--fxr));
+    background:conic-gradient(from 300deg at 50% 100%, rgba(127,240,174,.85) 0deg 120deg, transparent 120deg);
+    -webkit-mask:radial-gradient(circle at 50% 100%, transparent 0 calc(var(--fxr) - 13px), #000 calc(var(--fxr) - 11px) calc(var(--fxr) - 5px), transparent calc(var(--fxr) - 3px));
+    mask:radial-gradient(circle at 50% 100%, transparent 0 calc(var(--fxr) - 13px), #000 calc(var(--fxr) - 11px) calc(var(--fxr) - 5px), transparent calc(var(--fxr) - 3px));
+    opacity:0; animation:hfhy-guqu-frim .6s ease-out 1.25s forwards;
+}
+.hfhy-guqu-fpin{
+    left:-7px; top:-7px; width:14px; height:14px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #b8ffd6, #2e8b57 55%, #14432a);
+    box-shadow:0 0 8px rgba(120,255,180,.8);
+    opacity:0; animation:hfhy-guqu-frim .45s ease-out 1.35s forwards;
+}
+@keyframes hfhy-guqu-frim{ to{ opacity:1; } }
 .hfhy-guqu-fxsuit{
     left:0; top:0; width:44px !important; height:44px !important; margin:-22px 0 0 -22px;
     color:var(--c,#eee);
@@ -93,25 +120,19 @@ const CSS = `
 }
 .hfhy-guqu-fxsuit svg{ width:100%; height:100%; display:block; overflow:visible; }
 .hfhy-guqu-fxsuit .fill{ opacity:1; }
-/* 扇形下方的“弦歌合律”题字 */
+/* 扇轴上方的“弦歌合律”题字（轴心在屏幕正中，题字落在扇面中空处） */
 .hfhy-guqu-title{
-    left:0; top:56px; transform:translateX(-50%); white-space:nowrap;
-    font-size:24px; font-weight:bold; letter-spacing:6px; color:#eafff1;
+    left:0; top:-66px; transform:translateX(-50%); white-space:nowrap;
+    font-size:22px; font-weight:bold; letter-spacing:6px; color:#eafff1;
     text-shadow:0 0 8px rgba(80,220,140,.9), 0 0 16px rgba(40,160,90,.7), 0 2px 2px rgba(0,0,0,.7);
     opacity:0;
-    animation:hfhy-guqu-title .8s ease-out .95s forwards, hfhy-guqu-fxout .7s ease-in 3.7s forwards;
+    animation:hfhy-guqu-title .8s ease-out 1.4s forwards, hfhy-guqu-fxout .7s ease-in 3.7s forwards;
 }
 .hfhy-guqu-title::after{
     content:""; position:absolute; left:6%; right:6%; bottom:-5px; height:2px; border-radius:2px;
     background:linear-gradient(90deg, transparent, #7ff0ae, transparent);
 }
 @keyframes hfhy-guqu-fxlife{ 0%,93%{opacity:1} 100%{opacity:0} }
-@keyframes hfhy-guqu-fan{
-    0%{ transform:scale(.35) rotate(-26deg); opacity:0; }
-    50%{ opacity:.9; }
-    100%{ transform:scale(1) rotate(0deg); opacity:1; }
-}
-@keyframes hfhy-guqu-fanfade{ to{ opacity:.15; } }
 @keyframes hfhy-guqu-suit{
     0%{ transform:scale(.25); opacity:0; }
     45%{ transform:scale(1.22); opacity:1; }
@@ -159,19 +180,47 @@ function slotHTML(suit) {
         `</svg>`;
 }
 
-/** 全部命中：在屏幕正中播放一次“绿色扇形 + 四花色”特效（只读展示，不改技能） */
+/** 全部命中：在屏幕正中播放一次“折扇展开（120°）+ 四花色”特效（只读展示，不改技能） */
 function showAllHitFx(player) {
     // 只创建一次，避免 markSkill 连续触发时叠加
     if (document.querySelector(".hfhy-guqu-fx")) return;
     const fx = document.createElement("div");
     fx.className = "hfhy-guqu-fx";
-    // 与“一身是胆”特效同挂载点，确保屏幕正中
+    // 与“一身是胆”特效同挂载点，轴心在屏幕正中，扇面向上展开
     (ui.window || ui.arena || document.body).appendChild(fx);
     setTimeout(() => fx.remove(), FX_SHOW_MS + 200);
 
-    const fan = document.createElement("div");
-    fan.className = "hfhy-guqu-fan";
-    fx.appendChild(fan);
+    // 12 片扇叶（每片 10°）：各自从收拢位（左缘）依次旋开，铺满 120°
+    for (let i = 0; i < 12; i++) {
+        const seg = document.createElement("div");
+        seg.className = "hfhy-guqu-fseg";
+        seg.style.setProperty("--rot0", -10 * i + "deg");
+        seg.style.setProperty("--d", 0.08 + i * 0.075 + "s");
+        // 扇骨缝 + 折痕明暗交替，营造折扇纸面质感
+        const pleat = i % 2 ? "rgba(12,92,48,.62)" : "rgba(20,124,66,.66)";
+        seg.style.background = "conic-gradient(from " + (300 + 10 * i) + "deg at 50% 100%," +
+            "rgba(0,0,0,.42) 0deg .6deg," +
+            "rgba(255,255,255,.13) 1.3deg," +
+            "rgba(16,110,58,.62) 5deg," +
+            pleat + " 9.4deg," +
+            "rgba(0,0,0,.42) 9.4deg 10deg," +
+            "transparent 10deg)";
+        fx.appendChild(seg);
+    }
+
+    // 双大骨 + 外缘亮线 + 扇钉
+    const ribL = document.createElement("div");
+    ribL.className = "hfhy-guqu-frib l";
+    fx.appendChild(ribL);
+    const ribR = document.createElement("div");
+    ribR.className = "hfhy-guqu-frib r";
+    fx.appendChild(ribR);
+    const rim = document.createElement("div");
+    rim.className = "hfhy-guqu-frim";
+    fx.appendChild(rim);
+    const pin = document.createElement("div");
+    pin.className = "hfhy-guqu-fpin";
+    fx.appendChild(pin);
 
     const title = document.createElement("div");
     title.className = "hfhy-guqu-title";
@@ -179,18 +228,18 @@ function showAllHitFx(player) {
     fx.appendChild(title);
 
     const suits = ["spade", "heart", "club", "diamond"];
-    // 花色沿 120° 扇形弧线分布：半径 120px，角度从 215° 到 325°（180° 是正右，270° 是正上）
+    // 花色沿 120° 扇面弧线分布：半径 190px，角度从 215° 到 325°（180° 是正右，270° 是正上）
     const suitColors = { spade: "#e8e8e8", heart: "#ff5a5a", club: "#9ad48a", diamond: "#ff5a5a" };
     suits.forEach((suit, i) => {
         const angle = 215 + i * 36.67;
         const rad = angle * Math.PI / 180;
-        const x = 120 * Math.cos(rad);
-        const y = 120 * Math.sin(rad);
+        const x = 190 * Math.cos(rad);
+        const y = 190 * Math.sin(rad);
         const el = document.createElement("div");
         el.className = "hfhy-guqu-fxsuit";
         el.style.setProperty("--c", suitColors[suit]);
-        el.style.setProperty("--d", 0.55 + i * 0.22 + "s");
-        el.style.transform = `translate(${x}px, ${y}px)`;
+        // 等扇面基本张开后，花色沿弧线从左到右依次弹出
+        el.style.setProperty("--d", 1.05 + i * 0.16 + "s");
         el.style.left = x + "px";
         el.style.top = y + "px";
         el.innerHTML = slotHTML(suit);

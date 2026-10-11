@@ -1,4 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
+// "锦囊牌"语义包含延时锦囊：delay → trick（天工等按类型结算的技能用）
+const normType = type => (type == "delay" ? "trick" : type);
 const skills = {
     "hfhy_kuangzhan": {
         audio:["olguanbian1.mp3","olguanbian2.mp3"],
@@ -1992,7 +1994,7 @@ groupSkill: "qun",
             await target.damage(x);
         }
         await player.addSkills("hfhy_jixi");
-        player.insertPhase("event.name");
+        player.insertPhase("hfhy_poshu");
     },
 },
 "hfhy_jixi": {
@@ -4330,8 +4332,8 @@ groupSkill: "qun",
     async content(event, trigger, player) {
         const target = trigger.target;
 
-        if (!target.hasSkill("hfhy_tieji_blocker")) {
-            target.addTempSkill("hfhy_tieji_blocker", "phaseAfter");
+        if (!target.hasSkill("fengyin")) {
+            target.addTempSkill("fengyin");
         }
         
         const canBeishui = player.maxHp > 1;
@@ -4773,7 +4775,7 @@ groupSkill: "qun",
                 return event.player && event.player != player;
             },
             async content(event, trigger, player) {
-            player.insertPhase("event.name");
+            player.insertPhase("hfhy_dingjun");
             },
             sub: true,
             sourceSkill: "hfhy_dingjun",
@@ -5089,7 +5091,7 @@ groupSkill: "qun",
                 const me = get.player();
                 // 该类型的预计使用次数：杀需有合法目标、桃需能回血、闪无法主动使用
                 let uses = me.countCards("h", card => {
-                    if (get.type(card) != type) return false;
+                    if (normType(get.type(card)) != type) return false;
                     if (type == "basic") {
                         const name = get.name(card);
                         if (name == "sha") return game.hasPlayer(cur => me.canUse({ name: "sha", isCard: true }, cur));
@@ -5140,14 +5142,14 @@ groupSkill: "qun",
             trigger: { player: "useCard" },
             forced: true,
             filter(event, player) {
-                return _status.currentPhase == player && get.type(event.card) == player.storage.hfhy_tiangong_type;
+                return _status.currentPhase == player && normType(get.type(event.card)) == player.storage.hfhy_tiangong_type;
             },
             async content(event, trigger, player) {
                 await player.draw();
             },
             mod: {
                 targetInRange(card, player, target) {
-                    if (get.type(card) != player.storage.hfhy_tiangong_type) return true;
+                    if (normType(get.type(card)) != player.storage.hfhy_tiangong_type) return true;
                 },
             },
             sub: true,
@@ -5165,7 +5167,7 @@ groupSkill: "qun",
             },
             async content(event, trigger, player) {
                 const types = player.storage.hfhy_tiangong_types || [];
-                const type = get.type(trigger.card);
+                const type = normType(get.type(trigger.card));
                 if (!types.includes(type)) types.push(type);
                 player.storage.hfhy_tiangong_types = types;
             },
@@ -6187,33 +6189,6 @@ groupSkill: "qun",
     marktext: "釜",
     intro: {
         content: "其下一个摸牌阶段将被跳过",
-    },
-},
-// 铁骑专用「非锁定技失效」：官方 fengyin 受 get.is.locked 影响不锁 forced 触发技/mod 技，
-// 此封锁器只豁免显式标注锁定（locked）与被动 mod 技（踏浪/怀幼等真锁定技），其余可锁
-"hfhy_tieji_blocker": {
-    charlotte: true,
-    init(player, skill) {
-        player.addSkillBlocker(skill);
-        player.addTip(skill, "非锁定技失效");
-    },
-    onremove(player, skill) {
-        player.removeSkillBlocker(skill);
-        player.removeTip(skill);
-    },
-    skillBlocker(skill, player) {
-        const info = lib.skill[skill];
-        if (!info) return false;
-        if (info.persevereSkill || info.charlotte) return false;
-        if (info.locked || info.mod) return false;
-        return true;
-    },
-    mark: true,
-    intro: {
-        content(storage, player, skill) {
-            const list = player.getSkills(null, false, false).filter(i => lib.skill.hfhy_tieji_blocker.skillBlocker(i, player));
-            return list.length ? "失效技能：" + get.translation(list) : "无失效技能";
-        },
     },
 },
 "hfhy_guqu": {

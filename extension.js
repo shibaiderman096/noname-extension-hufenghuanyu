@@ -6,6 +6,10 @@ import dynamicTranslates from "./dynamicTranslates.js";
 import { initGuquUI } from "./ui/guqu_ui.js";
 import { initGudanUI } from "./ui/gudan_ui.js";
 import { initChoufaUI } from "./ui/choufa_ui.js";
+import { initMuxiongUI } from "./ui/muxiong_ui.js";
+import { initHuangyueyingUI } from "./ui/huangyueying_ui.js";
+import { initLvbuUI } from "./ui/lvbu_ui.js";
+import { initXiahouyuanUI } from "./ui/xiahouyuan_ui.js";
 
 const CHARACTER_PREFIXES = {
     kuang: "狂",
@@ -119,6 +123,10 @@ export default function(){
         initGuquUI();
         initGudanUI();
         initChoufaUI();
+        initMuxiongUI();
+        initHuangyueyingUI();
+        initLvbuUI();
+        initXiahouyuanUI();
         lib.characterSubstitute["kuang_zhonghui"] = [
         ["qun_kuang_zhonghui", ["ext:/呼风唤雨/image/kuang_zhonghui1.jpg", ""]]
     ];
@@ -688,6 +696,6 @@ export default function(){
     author: "无名玩家",
     diskURL: "",
     forumURL: "",
-    version: "1.8.5",
+    version: "1.8.6",
 },files:{"character":[],"card":[],"skill":[],"audio":[]}} 
 };
