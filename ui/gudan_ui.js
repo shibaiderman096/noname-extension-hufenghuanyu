@@ -1,19 +1,39 @@
-/** 孤胆的胆数、解锁进度和满胆特效。 */
+/** 孤胆的胆数进度、解锁节点和满胆特效。 */
 import { lib, ui } from "noname";
 
 const SKILL = "hfhy_gudan";
 const KEY = "_hfhyGudanUI";
 const STYLE_ID = "hfhy-gudan-ui-style";
+const MAX = 14; // 胆标记上限
 
-const STAGES = [
+// 需解锁的技能节点：达到 need 枚“胆”时解锁
+const NODES = [
     { name: "龙胆", need: 2 },
     { name: "绝境", need: 6 },
     { name: "怀幼", need: 10 },
     { name: "破围", need: 14 },
 ];
-const MAX = STAGES[STAGES.length - 1].need;
 
+// 火焰图形（外焰 + 内焰，双层渐变），替代原先的 CSS 水滴形
 const FLAME_BODY = `M12 1c.5 4.8 4 6.9 6.1 9.8C19.7 12.9 21 15 21 17.3c0 4.9-4 8.9-9 8.9s-9-4-9-8.9c0-2.4 1.2-4.3 2.6-6.4C7.9 8 11.5 5.8 12 1z`;
+const FLAME_CORE = `M12 10.5c.3 2.6 2.3 3.7 3.5 5.3.6 1 1.2 2 1.2 3.2 0 2.6-2.1 4.7-4.7 4.7s-4.7-2.1-4.7-4.7c0-1.2.6-2.3 1.3-3.3C9.8 14.2 11.7 13.1 12 10.5z`;
+function flameSvg(outer, core) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 30"><defs>` +
+        `<linearGradient id="fo" x1="0" y1="1" x2="0" y2="0">${outer}</linearGradient>` +
+        `<linearGradient id="fi" x1="0" y1="1" x2="0" y2="0">${core}</linearGradient>` +
+        `</defs><path fill="url(#fo)" d="${FLAME_BODY}"/><path fill="url(#fi)" d="${FLAME_CORE}"/></svg>`;
+}
+const FLAME_URL = (outer, core) => `url("data:image/svg+xml,${encodeURIComponent(flameSvg(outer, core))}")`;
+const FLAME_ORANGE = FLAME_URL(
+    `<stop offset="0" stop-color="#ff5e00"/><stop offset=".55" stop-color="#ff9d2e"/><stop offset="1" stop-color="#ffdc7a"/>`,
+    `<stop offset="0" stop-color="#ffd76a"/><stop offset="1" stop-color="#fff6d0"/>`
+);
+const FLAME_GOLD = FLAME_URL(
+    `<stop offset="0" stop-color="#e8a800"/><stop offset=".55" stop-color="#ffd24a"/><stop offset="1" stop-color="#fff4c2"/>`,
+    `<stop offset="0" stop-color="#fff0b0"/><stop offset="1" stop-color="#ffffff"/>`
+);
+
+// 屏幕正中特效用的金色火焰：只保留外焰一层
 const FLAME_OUTER_GOLD = `url("data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 30"><defs>` +
     `<linearGradient id="fo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e8a800"/><stop offset=".55" stop-color="#ffd24a"/><stop offset="1" stop-color="#fff4c2"/></linearGradient>` +
@@ -22,46 +42,93 @@ const FLAME_OUTER_GOLD = `url("data:image/svg+xml,${encodeURIComponent(
 
 const CSS = `
 .hfhy-gudan-ui{
-    --hfhy-gudan-accent:#ffc57f;
-    --hfhy-gudan-fill:linear-gradient(90deg,#d96e33,#ffc57f);
-    position:absolute !important; left:50%; top:var(--hfhy-gudan-top,-22px);
+    --hfhy-gudan-flame:${FLAME_ORANGE};
+    position:absolute !important; left:50%; top:var(--hfhy-gudan-top,-20px);
     transform:translateX(-50%);
-    display:grid !important; gap:2px; width:min(calc(100% - 8px),172px) !important;
-    height:auto !important; box-sizing:border-box; padding:3px 5px; border-radius:6px;
-    background:rgba(27,20,18,.94); color:#fff0df;
-    box-shadow:0 0 0 1px rgba(238,189,147,.38), 0 2px 6px rgba(0,0,0,.5);
+    display:flex !important; flex-direction:row !important; align-items:center; justify-content:center;
+    padding:5px 9px; border-radius:999px;
+    background:rgba(0,0,0,.58);
+    box-shadow:0 0 0 1px rgba(255,255,255,.12), 0 1px 4px rgba(0,0,0,.6);
     pointer-events:none; z-index:20 !important; white-space:nowrap;
-    font-size:10px; line-height:12px; font-variant-numeric:tabular-nums;
-    transition:background .3s, box-shadow .3s;
+    opacity:0; transition:opacity .25s, background .3s, box-shadow .3s;
+    width:auto !important; height:auto !important; box-sizing:border-box !important;
 }
+.hfhy-gudan-ui.show{ opacity:1; }
 .hfhy-gudan-ui.complete{
-    --hfhy-gudan-accent:#ffe5a0;
-    --hfhy-gudan-fill:linear-gradient(90deg,#e5a42f,#ffe5a0);
-    background:rgba(55,39,9,.96);
-    box-shadow:0 0 0 1px rgba(255,214,92,.8), 0 0 9px rgba(255,196,60,.55);
+    --hfhy-gudan-flame:${FLAME_GOLD};
+    background:rgba(46,34,0,.75);
+    box-shadow:0 0 0 1px rgba(255,214,92,.8), 0 0 10px rgba(255,196,60,.55);
 }
 .player.dead > .hfhy-gudan-ui{ display:none !important; }
 
-.hfhy-gudan-summary{ display:flex; justify-content:space-between; align-items:baseline; gap:3px; }
-.hfhy-gudan-count{ font-weight:bold; }
-.hfhy-gudan-next{ color:var(--hfhy-gudan-accent); }
-.hfhy-gudan-stages{ display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:3px; }
-.hfhy-gudan-stage{
-    position:relative; padding-top:5px; text-align:center; color:#bdaca1;
+.hfhy-gudan-track{
+    position:relative !important; left:auto !important; top:auto !important; right:auto !important; bottom:auto !important;
+    display:block !important; flex:0 0 auto !important; margin:0 3px !important;
+    width:var(--hfhy-gudan-width,190px) !important; height:6px !important;
+    border-radius:999px; background:rgba(255,255,255,.16);
+    box-shadow:inset 0 0 2px rgba(0,0,0,.6);
+    transition:box-shadow .3s;
 }
-.hfhy-gudan-stage::before, .hfhy-gudan-stage::after{
-    content:""; position:absolute; top:0; left:0; height:3px; border-radius:3px;
+.hfhy-gudan-ui.complete .hfhy-gudan-track{
+    box-shadow:inset 0 0 2px rgba(0,0,0,.6), 0 0 6px rgba(255,196,60,.6);
 }
-.hfhy-gudan-stage::before{ width:100%; background:#554139; }
-.hfhy-gudan-stage::after{
-    width:var(--hfhy-gudan-progress,0%); background:var(--hfhy-gudan-fill);
-    transition:width .25s ease-out;
+
+.hfhy-gudan-fill{
+    position:absolute !important; left:0; top:0; bottom:0;
+    width:0; border-radius:999px;
+    background:linear-gradient(to right,#8a8a8a,#bcbcbc);
+    transition:width .3s ease, background .3s;
 }
-.hfhy-gudan-stage[data-state="unlocked"]{ color:var(--hfhy-gudan-accent); }
-.hfhy-gudan-stage[data-state="next"]{ color:#fff0df; font-weight:bold; }
-.hfhy-gudan-stage[data-state="next"]::before{ box-shadow:inset 0 0 0 1px rgba(255,197,127,.65); }
+.hfhy-gudan-ui.complete .hfhy-gudan-fill{
+    background:linear-gradient(to right,#ffd76a,#ffb300);
+}
+
+.hfhy-gudan-node{
+    position:absolute !important; top:50%; margin:0 !important;
+    display:flex !important; align-items:center !important; justify-content:center !important;
+    width:17px !important; height:17px !important;
+    border-radius:50%;
+    transform:translate(-50%,-50%);
+    font-size:11px; line-height:1; font-weight:bold;
+    background:#6f6f6f; color:#d8d8d8;
+    text-shadow:0 1px 1px rgba(0,0,0,.55);
+    box-shadow:0 0 0 1px rgba(0,0,0,.55), inset 0 0 2px rgba(0,0,0,.5);
+    transition:background .3s, box-shadow .3s, transform .3s, color .3s;
+}
+/* 达到解锁数：点亮节点和火苗 */
+.hfhy-gudan-node[data-state="unlocked"]{
+    background:radial-gradient(circle at 50% 72%, #ffe08a 0%, #ff9d2e 48%, #ff6a00 100%);
+    color:#401f00; text-shadow:0 1px 0 rgba(255,235,190,.6);
+    box-shadow:0 0 0 1px rgba(120,40,0,.6), 0 0 5px 1px rgba(255,140,0,.7), 0 0 10px 3px rgba(255,90,0,.3);
+    transform:translate(-50%,-50%) scale(1.12);
+}
+.hfhy-gudan-node[data-state="unlocked"]::after{
+    content:""; position:absolute !important; left:50%; top:50%;
+    width:21px; height:29px;
+    transform:translate(-50%,-55%);
+    transform-origin:50% 80%;
+    pointer-events:none;
+    background-image:var(--hfhy-gudan-flame);
+    z-index:-1;
+    background-repeat:no-repeat; background-position:center; background-size:contain;
+    /* 火焰轮廓与节点圆重合，节点盖住火焰下半部，上端露出一截火苗头 */
+    filter:drop-shadow(0 0 2px rgba(255,120,0,.9)) drop-shadow(0 0 4px rgba(255,80,0,.45));
+    animation:hfhy-gudan-node-flicker 1.6s ease-in-out infinite;
+}
+.hfhy-gudan-node[data-state="unlocked"]:nth-child(even)::after{ animation-delay:-.7s; }
+@keyframes hfhy-gudan-node-flicker{
+    0%,100%{ transform:translate(-50%,-55%); }
+    35%{ transform:translate(-50%,-55%) rotate(-4deg) scale(.96,1.09); }
+    70%{ transform:translate(-50%,-55%) rotate(3deg) scale(1.04,.94); }
+}
 @media (prefers-reduced-motion:reduce){
-    .hfhy-gudan-ui, .hfhy-gudan-stage::after{ transition:none; }
+    .hfhy-gudan-node[data-state="unlocked"]::after{ animation:none; }
+}
+/* 全部解锁：进度条与节点转金色 */
+.hfhy-gudan-ui.complete .hfhy-gudan-node[data-state="unlocked"]{
+    background:radial-gradient(circle at 50% 72%, #fff6c9 0%, #ffd24a 48%, #f0a500 100%);
+    color:#4a3200; text-shadow:0 1px 0 rgba(255,255,255,.6);
+    box-shadow:0 0 0 1px rgba(120,80,0,.7), 0 0 5px 1px rgba(255,214,92,.85), 0 0 11px 3px rgba(255,196,60,.45);
 }
 
 /* 14 枚达成：进度条金光一闪 */
@@ -130,48 +197,41 @@ function build(player) {
     el.setAttribute("role", "progressbar");
     el.setAttribute("aria-label", "孤胆");
     el.setAttribute("aria-valuemax", MAX);
+    const width = player.offsetWidth || 220;
+    el.style.setProperty("--hfhy-gudan-width", Math.max(70, Math.min(width - 18, 210)) + "px");
 
-    const summary = document.createElement("span");
-    summary.className = "hfhy-gudan-summary";
-    const count = document.createElement("span");
-    count.className = "hfhy-gudan-count";
-    const next = document.createElement("span");
-    next.className = "hfhy-gudan-next";
-    summary.append(count, next);
+    const track = document.createElement("div");
+    track.className = "hfhy-gudan-track";
+    const fill = document.createElement("div");
+    fill.className = "hfhy-gudan-fill";
+    track.appendChild(fill);
 
-    const stages = document.createElement("span");
-    stages.className = "hfhy-gudan-stages";
-    const slots = STAGES.map(({ name }) => {
-        const slot = document.createElement("span");
-        slot.className = "hfhy-gudan-stage";
-        slot.textContent = name;
-        stages.appendChild(slot);
-        return slot;
+    const nodes = NODES.map(node => {
+        const dot = document.createElement("div");
+        dot.className = "hfhy-gudan-node";
+        dot.dataset.state = "locked";
+        dot.style.left = ((node.need / MAX) * 100).toFixed(2) + "%";
+        dot.title = `${node.name}（${node.need}胆）`;
+        // 节点上显示技能首字
+        dot.textContent = node.name[0];
+        track.appendChild(dot);
+        return dot;
     });
 
-    el.append(summary, stages);
+    el.appendChild(track);
     player.appendChild(el);
-    return { el, count, next, slots };
+    requestAnimationFrame(() => el.classList.add("show"));
+    return { el, fill, nodes };
 }
 
 function paint(c, marks) {
-    const next = STAGES.findIndex(({ need }) => marks < need);
-    const complete = next === -1;
-    const countText = `胆 ${marks}/${MAX}`;
-    const nextText = complete ? "全部解锁" : `${STAGES[next].name}还差 ${STAGES[next].need - marks}`;
-    c.count.textContent = countText;
-    c.next.textContent = nextText;
-    c.el.setAttribute("aria-valuenow", marks);
-    c.el.setAttribute("aria-valuetext", `${countText}，${nextText}`);
-    c.el.classList.toggle("complete", complete);
-
-    STAGES.forEach(({ need }, i) => {
-        const start = i === 0 ? 0 : STAGES[i - 1].need;
-        const progress = Math.min(1, Math.max(0, (marks - start) / (need - start)));
-        const slot = c.slots[i];
-        slot.style.setProperty("--hfhy-gudan-progress", progress * 100 + "%");
-        slot.dataset.state = marks >= need ? "unlocked" : i === next ? "next" : "locked";
+    c.nodes.forEach((dot, i) => {
+        const state = marks >= NODES[i].need ? "unlocked" : "locked";
+        if (dot.dataset.state !== state) dot.dataset.state = state;
     });
+    c.fill.style.width = marks / MAX * 100 + "%";
+    c.el.setAttribute("aria-valuenow", marks);
+    c.el.classList.toggle("complete", marks >= MAX);
 }
 
 function destroy(player) {
