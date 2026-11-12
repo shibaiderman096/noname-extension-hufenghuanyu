@@ -230,6 +230,19 @@ function scheduleSync(player) {
     setTimeout(() => sync(player), 30);
 }
 
+function sweepFromRight(player, table) {
+    if (player === game.me || (!game.me && player.dataset?.position === "0")) return true;
+
+    const seat = player.getBoundingClientRect?.();
+    const area = table.getBoundingClientRect();
+    if (!seat?.width || !area.width) return false;
+    const horizontal = seat.left + seat.width / 2 - (area.left + area.width / 2);
+    if (Math.abs(horizontal) > area.width * .04) return horizontal > 0;
+
+    // 中线附近的座位按上下半场决定出手方向。
+    return seat.top + seat.height / 2 > area.top + area.height / 2;
+}
+
 /** 逞凶伤害（得勇）时：受击者武将牌劈砍特效 */
 function showSlashFx(victim) {
     if (!victim || typeof victim.querySelector != "function") return;
@@ -293,7 +306,9 @@ export function initLvbuUI() {
         wrap(target, "useSkill", () => scheduleSyncAll());
         // 无双选项一（含背水）：方天画戟横扫特效
         wrap(target, "addTempSkill", (player, args) => {
-            if (args[0] === "hfhy_wushuang_multi") showHalberdFx(ui.window || ui.arena || document.body);
+            if (args[0] !== "hfhy_wushuang_multi") return;
+            const host = ui.window || ui.arena || document.body;
+            showHalberdFx(host, sweepFromRight(player, ui.arena || host));
         });
     }
 }

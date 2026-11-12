@@ -173,7 +173,7 @@ function paint(ctx, width, height, elapsed, weapon) {
     drawHalberd(ctx, weapon, head, size, angle, windup * fade ** 3, Math.sin(elapsed / 75) * 8);
 }
 
-export function showHalberdFx(host) {
+export function showHalberdFx(host, fromRight) {
     if (host.querySelector(".hfhy-lb-halberd")) return;
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
@@ -202,7 +202,8 @@ export function showHalberdFx(host) {
             const pixelsHigh = Math.max(1, Math.round(height * ratio));
             if (canvas.width !== pixelsWide) canvas.width = pixelsWide;
             if (canvas.height !== pixelsHigh) canvas.height = pixelsHigh;
-            ctx.setTransform(pixelsWide / width, 0, 0, pixelsHigh / height, 0, 0);
+            const scaleX = pixelsWide / width;
+            ctx.setTransform(fromRight ? -scaleX : scaleX, 0, 0, pixelsHigh / height, fromRight ? pixelsWide : 0, 0);
             paint(ctx, width, height, elapsed, weapon);
         }
         requestAnimationFrame(frame);
