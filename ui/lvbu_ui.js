@@ -13,6 +13,7 @@
  * 不会做的事：不改 skill.js，不触发/拦截任何事件，不写入 storage。
  */
 import { lib, game, ui, get, ai, _status } from "noname";
+import { showHalberdFx } from "./lvbu_halberd_fx.js";
 
 const KEY = "_hfhyLvbuUI";
 const STYLE_ID = "hfhy-lb-ui-style";
@@ -29,14 +30,6 @@ const ICON_CX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
     '<path d="M6 15 H18"/><path d="M12 15 V21"/><path d="M9.8 21 H14.2"/></svg>';
 const ICON_SY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">' +
     '<path d="M12 2.5 L20 5.5 V11 C20 16 16.5 19.8 12 21.5 C7.5 19.8 4 16 4 11 V5.5 Z"/></svg>';
-
-// 方天画戟（戟杆 + 月牙刃 + 剌尖 + 红缨，风格化）
-const WEAPON_HALBERD = '<svg viewBox="0 0 60 260">' +
-    '<rect x="27" y="46" width="6" height="208" rx="3" fill="#8a5a2a" stroke="#5c3a1a"/>' +
-    '<path d="M30 44 C 48 48 58 62 56 84 C 47 70 39 66 30 66 C 21 66 13 70 4 84 C 2 62 12 48 30 44 Z" fill="#ffd766" stroke="#c98a2e" stroke-width="2"/>' +
-    '<path d="M30 4 L38 38 L30 32 L22 38 Z" fill="#ffe9b0" stroke="#e8a02e" stroke-width="2"/>' +
-    '<path d="M22 92 C 18 104 18 116 22 128 C 26 116 26 104 22 92 Z" fill="#e8564a"/>' +
-    '</svg>';
 
 const CSS = `
 /* 武将牌上方：无双 X / 逞凶 N 图标徽标 */
@@ -86,102 +79,10 @@ const CSS = `
 .hfhy-lb-bar[data-lv="3"] .y{ color:#ffe9b0; text-shadow:0 0 4px rgba(255,190,60,.9); }
 .player.dead > .hfhy-lb-ui, .player.dead > .hfhy-lb-bar{ display:none !important; }
 
-/* ---- 无双选项一：方天画戟 120° 扇形横扫（圆心在屏幕 62% 高度） ---- */
 .hfhy-lb-halberd{
-    position:absolute; left:50%; top:62%; width:0; height:0;
-    pointer-events:none; z-index:60;
-    animation:hfhy-lb-hlife 2400ms linear forwards;
+    position:absolute; inset:0; width:100%; height:100%;
+    display:block; pointer-events:none; z-index:60;
 }
-.hfhy-lb-halberd > div{ position:absolute; pointer-events:none; }
-.hfhy-lb-hflash{
-    left:-2000px; top:-2000px; width:4000px; height:4000px;
-    background:radial-gradient(circle at 50% 50%, rgba(255,140,80,.26), rgba(255,60,30,.1) 32%, transparent 62%);
-    opacity:0; animation:hfhy-lb-hflash .55s ease-out .12s forwards;
-}
-/* 扇形光带打底（120° 扇区） */
-.hfhy-lb-hfan{
-    left:-440px; top:-440px; width:880px; height:880px; border-radius:50%;
-    background:conic-gradient(from 300deg at 50% 50%, transparent 0deg, rgba(255,150,60,.16) 18deg, rgba(255,210,120,.3) 60deg, rgba(255,150,60,.16) 102deg, transparent 120deg);
-    -webkit-mask:radial-gradient(circle at 50% 50%, transparent 0 20%, rgba(0,0,0,.5) 32% 72%, rgba(0,0,0,.95) 80% 88%, transparent 94%);
-    mask:radial-gradient(circle at 50% 50%, transparent 0 20%, rgba(0,0,0,.5) 32% 72%, rgba(0,0,0,.95) 80% 88%, transparent 94%);
-    opacity:0;
-    animation:hfhy-lb-hfanin .9s ease-out .12s forwards, hfhy-lb-hfanout .7s ease-in 1.2s forwards;
-}
-/* 双层彗尾弧光（与画戟同步旋转，慢-快-慢） */
-.hfhy-lb-htrail{
-    left:-440px; top:-440px; width:880px; height:880px; border-radius:50%;
-    transform-origin:50% 50%; opacity:0;
-    background:conic-gradient(from 0deg at 50% 50%, transparent 0deg 314deg, var(--c2) 344deg, var(--c1) 360deg);
-    -webkit-mask:radial-gradient(circle at 50% 50%, transparent 0 var(--r1), #000 var(--r2) var(--r3), transparent var(--r4));
-    mask:radial-gradient(circle at 50% 50%, transparent 0 var(--r1), #000 var(--r2) var(--r3), transparent var(--r4));
-    animation:hfhy-lb-hweapon 1.15s cubic-bezier(.7,0,.3,1) .12s forwards, hfhy-lb-htrailhide .15s ease-in 1.27s forwards;
-}
-.hfhy-lb-hweapon{
-    left:-42px; top:-349px; width:84px; height:364px;
-    transform-origin:50% 96%;
-    opacity:0;
-    filter:drop-shadow(0 0 10px rgba(255,190,60,.9));
-    animation:hfhy-lb-hweapon 1.15s cubic-bezier(.7,0,.3,1) .12s forwards;
-}
-/* 武器残影拖尾：两帧滞后重影 */
-.hfhy-lb-hweapon.g1, .hfhy-lb-hweapon.g2{ filter:none; }
-.hfhy-lb-hweapon.g1{ animation-name:hfhy-lb-hwG1; animation-delay:.2s; }
-.hfhy-lb-hweapon.g2{ animation-name:hfhy-lb-hwG2; animation-delay:.28s; }
-/* 火花沿弧线迸溅 */
-.hfhy-lb-hspark{
-    left:0; top:0; width:7px; height:7px; margin:-3.5px 0 0 -3.5px; border-radius:50%;
-    background:radial-gradient(circle at 35% 30%, #fff, #ffd766 55%, rgba(255,150,40,.6));
-    box-shadow:0 0 7px rgba(255,200,90,.95);
-    opacity:0;
-    animation:hfhy-lb-hspark .5s ease-out var(--d,0s) forwards;
-}
-/* 扇缘金色描边 */
-.hfhy-lb-hrim{
-    left:-440px; top:-440px; width:880px; height:880px; border-radius:50%;
-    background:conic-gradient(from 300deg at 50% 50%, transparent 0deg, rgba(255,235,170,.95) 8deg 112deg, transparent 120deg);
-    -webkit-mask:radial-gradient(circle at 50% 50%, transparent 0 82%, #000 86% 90%, transparent 93%);
-    mask:radial-gradient(circle at 50% 50%, transparent 0 82%, #000 86% 90%, transparent 93%);
-    opacity:0; filter:drop-shadow(0 0 6px rgba(255,200,90,.9));
-    animation:hfhy-lb-hfanin .5s ease-out 1.15s forwards, hfhy-lb-hfanout .6s ease-in 1.6s forwards;
-}
-.hfhy-lb-hring{
-    left:-75px; top:-75px; width:150px; height:150px; border-radius:50%;
-    border:3px solid rgba(255,205,110,.9);
-    box-shadow:0 0 18px rgba(255,190,80,.7), inset 0 0 12px rgba(255,190,80,.5);
-    opacity:0; animation:hfhy-lb-hring .8s cubic-bezier(.15,.7,.3,1) 1.15s forwards;
-}
-@keyframes hfhy-lb-hlife{ 0%,90%{ opacity:1; } 100%{ opacity:0; } }
-@keyframes hfhy-lb-hflash{ 0%{ opacity:0; } 18%{ opacity:1; } 100%{ opacity:0; } }
-@keyframes hfhy-lb-hfanin{ to{ opacity:1; } }
-@keyframes hfhy-lb-hfanout{ to{ opacity:0; } }
-/* 画戟与彗尾共用：-66° 扫到 +60°（120° 扇区），带回弹 */
-@keyframes hfhy-lb-hweapon{
-    0%{ transform:rotate(-66deg) scale(.78); opacity:0; }
-    10%{ opacity:1; }
-    70%{ transform:rotate(63deg) scale(1); }
-    85%{ transform:rotate(57deg); }
-    100%{ transform:rotate(60deg) scale(1); opacity:.92; }
-}
-/* 流光在画戟扫定时立刻消失 */
-@keyframes hfhy-lb-htrailhide{ to{ opacity:0; } }
-@keyframes hfhy-lb-hwG1{
-    0%{ transform:rotate(-66deg) scale(.78); opacity:0; }
-    10%{ opacity:.4; }
-    86%{ opacity:.4; }
-    100%{ transform:rotate(60deg) scale(1); opacity:0; }
-}
-@keyframes hfhy-lb-hwG2{
-    0%{ transform:rotate(-66deg) scale(.78); opacity:0; }
-    10%{ opacity:.22; }
-    86%{ opacity:.22; }
-    100%{ transform:rotate(60deg) scale(1); opacity:0; }
-}
-@keyframes hfhy-lb-hspark{
-    0%{ transform:scale(.2); opacity:0; }
-    35%{ transform:scale(1.5); opacity:1; }
-    100%{ transform:scale(.5); opacity:0; }
-}
-@keyframes hfhy-lb-hring{ 0%{ transform:scale(.2); opacity:.95; } 100%{ transform:scale(4); opacity:0; } }
 
 /* ---- 逞凶伤害：受击者武将牌劈砍特效 ---- */
 .hfhy-lb-slash{
@@ -329,69 +230,6 @@ function scheduleSync(player) {
     setTimeout(() => sync(player), 30);
 }
 
-/** 无双选项一（含背水）：屏幕正中方天画戟 120° 扇形横扫特效 */
-function showHalberdFx() {
-    // 只创建一次，避免连续触发叠加
-    if (document.querySelector(".hfhy-lb-halberd")) return;
-    const fx = document.createElement("div");
-    fx.className = "hfhy-lb-halberd";
-    (ui.window || ui.arena || document.body).appendChild(fx);
-    setTimeout(() => fx.remove(), 2400);
-    const flash = document.createElement("div");
-    flash.className = "hfhy-lb-hflash";
-    fx.appendChild(flash);
-    // 扇形光带打底
-    const fan = document.createElement("div");
-    fan.className = "hfhy-lb-hfan";
-    fx.appendChild(fan);
-    // 双层彗尾：金外圈 + 白热内圈，与画戟同步旋转
-    const trails = [
-        { c1: "rgba(255,230,150,.95)", c2: "rgba(255,150,60,.4)", r1: "50%", r2: "54%", r3: "62%", r4: "66%" },
-        { c1: "rgba(255,255,240,.95)", c2: "rgba(255,210,120,.5)", r1: "42%", r2: "46%", r3: "51%", r4: "55%" },
-        { c1: "rgba(255,110,80,.7)", c2: "rgba(255,60,40,.35)", r1: "64%", r2: "68%", r3: "73%", r4: "77%" },
-    ];
-    for (const v of trails) {
-        const t = document.createElement("div");
-        t.className = "hfhy-lb-htrail";
-        t.style.setProperty("--c1", v.c1);
-        t.style.setProperty("--c2", v.c2);
-        t.style.setProperty("--r1", v.r1);
-        t.style.setProperty("--r2", v.r2);
-        t.style.setProperty("--r3", v.r3);
-        t.style.setProperty("--r4", v.r4);
-        fx.appendChild(t);
-    }
-    // 画戟本体 + 两帧残影拖尾
-    const weapon = document.createElement("div");
-    weapon.className = "hfhy-lb-hweapon";
-    weapon.innerHTML = WEAPON_HALBERD;
-    fx.appendChild(weapon);
-    for (const g of ["g1", "g2"]) {
-        const ghost = document.createElement("div");
-        ghost.className = "hfhy-lb-hweapon " + g;
-        ghost.innerHTML = WEAPON_HALBERD;
-        fx.appendChild(ghost);
-    }
-    // 火花沿 120° 弧线随扫动依次迸溅（半径随扇面放大）
-    const N = 8, R = 265, sweepDur = 0.98;
-    for (let i = 0; i < N; i++) {
-        const a = (-52 + (104 * i) / (N - 1)) * Math.PI / 180;
-        const sp = document.createElement("div");
-        sp.className = "hfhy-lb-hspark";
-        sp.style.left = (R * Math.sin(a)).toFixed(1) + "px";
-        sp.style.top = (-R * Math.cos(a)).toFixed(1) + "px";
-        sp.style.setProperty("--d", (0.18 + (sweepDur * i) / (N - 1)).toFixed(2) + "s");
-        fx.appendChild(sp);
-    }
-    // 扇缘描边 + 冲击波
-    const rim = document.createElement("div");
-    rim.className = "hfhy-lb-hrim";
-    fx.appendChild(rim);
-    const ring = document.createElement("div");
-    ring.className = "hfhy-lb-hring";
-    fx.appendChild(ring);
-}
-
 /** 逞凶伤害（得勇）时：受击者武将牌劈砍特效 */
 function showSlashFx(victim) {
     if (!victim || typeof victim.querySelector != "function") return;
@@ -455,7 +293,7 @@ export function initLvbuUI() {
         wrap(target, "useSkill", () => scheduleSyncAll());
         // 无双选项一（含背水）：方天画戟横扫特效
         wrap(target, "addTempSkill", (player, args) => {
-            if (args[0] === "hfhy_wushuang_multi") showHalberdFx();
+            if (args[0] === "hfhy_wushuang_multi") showHalberdFx(ui.window || ui.arena || document.body);
         });
     }
 }
