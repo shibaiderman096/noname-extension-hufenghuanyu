@@ -10,6 +10,7 @@ import { initMuxiongUI } from "./ui/muxiong_ui.js";
 import { initHuangyueyingUI } from "./ui/huangyueying_ui.js";
 import { initLvbuUI } from "./ui/lvbu_ui.js";
 import { initXiahouyuanUI } from "./ui/xiahouyuan_ui.js";
+import { initJiangweiUI } from "./ui/jiangwei_ui.js";
 
 const CHARACTER_PREFIXES = {
     kuang: "狂",
@@ -127,6 +128,7 @@ export default function(){
         initHuangyueyingUI();
         initLvbuUI();
         initXiahouyuanUI();
+        initJiangweiUI();
         lib.characterSubstitute["kuang_zhonghui"] = [
         ["qun_kuang_zhonghui", ["ext:/呼风唤雨/image/kuang_zhonghui1.jpg", ""]]
     ];
